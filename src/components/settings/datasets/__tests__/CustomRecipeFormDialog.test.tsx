@@ -62,11 +62,14 @@ function makeStores() {
   return { gameDataStore, buildStore, uiStore }
 }
 
-function renderForm(
-  stores: ReturnType<typeof makeStores>,
-  opts: { recipeId?: string; visible?: boolean; onHide?: () => void } = {}
-) {
-  return render(
+type FormOpts = { recipeId?: string; visible?: boolean; onHide?: () => void }
+
+function renderForm(stores: ReturnType<typeof makeStores>, opts: FormOpts = {}) {
+  return render(formElement(stores, opts))
+}
+
+function formElement(stores: ReturnType<typeof makeStores>, opts: FormOpts = {}) {
+  return (
     <StoreContext.Provider
       value={{
         ...stores,
@@ -167,6 +170,25 @@ describe('CustomRecipeFormDialog', () => {
     expect(screen.getByDisplayValue('42')).toBeInTheDocument() // labor
     expect(screen.getByDisplayValue('7')).toBeInTheDocument() // craft time
     expect(screen.getByDisplayValue('3')).toBeInTheDocument() // required skill level
+  })
+
+  it('keeps in-progress edits across re-renders while open and resets them on reopen', async () => {
+    const stores = makeStores()
+    const { rerender } = renderForm(stores)
+    fireEvent.change(screen.getByLabelText(/name/i, { selector: 'input' }), {
+      target: { value: 'Draft Name' },
+    })
+
+    // A re-render with the same open state must not reload the form.
+    rerender(formElement(stores))
+    expect(screen.getByDisplayValue('Draft Name')).toBeInTheDocument()
+
+    rerender(formElement(stores, { visible: false }))
+    await waitFor(() => expect(screen.queryByText(/new custom recipe/i)).toBeNull())
+    rerender(formElement(stores, { visible: true }))
+
+    expect(screen.getByText(/new custom recipe/i)).toBeInTheDocument()
+    expect(screen.queryByDisplayValue('Draft Name')).toBeNull()
   })
 
   it('does not render the dialog body when visible=false', () => {

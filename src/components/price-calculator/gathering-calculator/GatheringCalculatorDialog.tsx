@@ -1,13 +1,14 @@
 import { Button } from 'primereact/button'
 import { Dialog } from 'primereact/dialog'
 import { Message } from 'primereact/message'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useLocalization } from '@/hooks/use-localization'
 import { useLocalizedName } from '@/hooks/use-localized-name'
 import { usePriceManagement } from '@/hooks/use-price-management'
 import { type PriceSignal, usePriceCell } from '@/hooks/use-prices-signal'
+import { useResetOnChange } from '@/hooks/use-reset-on-change'
 import { useSettings } from '@/hooks/use-settings'
 import { computeGathering, type GatheringTalentState } from '@/lib/gathering-calc'
 import { useStores } from '@/stores/providers'
@@ -130,20 +131,23 @@ export function GatheringCalculatorDialog({
     [catalog, gameDataStore, buildStore, buildId, datasetId]
   )
 
-  // Reset on open. `initialItemId` is safe in the deps because the caller sets
-  // it before flipping `visible`, and the dialog is modal.
-  useEffect(() => {
-    if (!visible) return
-    setApplied('')
-    setClothingIds([])
-    setHitRate(1)
-    setHeadshot(false)
-    setArrowPriceOverride(null)
-    selectTarget(initialItemId && catalog.byItemId.has(initialItemId) ? initialItemId : '')
-    // selectTarget is stable for a given catalog; re-running on every identity
-    // change would clobber the user's edits mid-session.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible, initialItemId])
+  // Reset on open, or when the caller re-targets the open dialog. Keyed only on
+  // `visible` + `initialItemId`: re-running whenever `selectTarget` / `catalog`
+  // change identity would clobber the user's edits mid-session.
+  const openKey = visible ? (initialItemId ?? '') : null
+  useResetOnChange(
+    openKey,
+    () => {
+      if (openKey === null) return
+      setApplied('')
+      setClothingIds([])
+      setHitRate(1)
+      setHeadshot(false)
+      setArrowPriceOverride(null)
+      selectTarget(openKey && catalog.byItemId.has(openKey) ? openKey : '')
+    },
+    { initial: null }
+  )
 
   const changeTool = useCallback(
     (nextToolItemId: string) => {

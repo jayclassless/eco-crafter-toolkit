@@ -2,7 +2,7 @@ import { AutoComplete, type AutoCompleteCompleteEvent } from 'primereact/autocom
 import { Button } from 'primereact/button'
 import { Dialog } from 'primereact/dialog'
 import { SelectButton, type SelectButtonChangeEvent } from 'primereact/selectbutton'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { type RecipeOption, resolveRecipeSkillName } from '@/components/common/recipe-option'
@@ -12,6 +12,7 @@ import { useLocalization } from '@/hooks/use-localization'
 import { useLocalizedName } from '@/hooks/use-localized-name'
 import { buildRecipeProductItemIds, getRecipePrimaryProductRawName } from '@/hooks/use-products'
 import { useRecipeManagement } from '@/hooks/use-recipe-management'
+import { useResetOnChange } from '@/hooks/use-reset-on-change'
 import {
   useCellInTableRevision,
   useStoreRevision,
@@ -138,13 +139,16 @@ export function AddRecipeDialog({ visible, onHide, buildId, datasetId, existingR
   // Reset state and pick default mode whenever the dialog opens.
   // Intentionally only depends on `visible` — the user's toggle choice should
   // stick while the dialog is open, even if the underlying lists change.
-  useEffect(() => {
-    if (!visible) return
-    setMode(skillRecipes.length === 0 ? 'standard' : 'skill')
-    setSelected(undefined)
-    setSuggestions([])
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible])
+  useResetOnChange(
+    visible,
+    () => {
+      if (!visible) return
+      setMode(skillRecipes.length === 0 ? 'standard' : 'skill')
+      setSelected(undefined)
+      setSuggestions([])
+    },
+    { initial: false }
+  )
 
   const modeOptions = useMemo<ModeOption[]>(
     () => [

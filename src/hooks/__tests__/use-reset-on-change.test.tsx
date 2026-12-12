@@ -42,6 +42,40 @@ describe('useResetOnChange', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('runs on the first render when `initial` differs from the dep', () => {
+    const onChange = vi.fn()
+    renderHook(({ dep }) => useResetOnChange(dep, onChange, { initial: false }), {
+      initialProps: { dep: true },
+    })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith(true, false)
+  })
+
+  it('does not run on the first render when `initial` equals the dep', () => {
+    const onChange = vi.fn()
+    const { rerender } = renderHook(
+      ({ dep }) => useResetOnChange(dep, onChange, { initial: false }),
+      { initialProps: { dep: false } }
+    )
+    expect(onChange).not.toHaveBeenCalled()
+    rerender({ dep: true })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith(true, false)
+  })
+
+  it('tracks function-valued deps by identity, not as state updaters', () => {
+    const onChange = vi.fn()
+    const a = () => 'a'
+    const b = () => 'b'
+    const { rerender } = renderHook(({ dep }) => useResetOnChange(dep, onChange), {
+      initialProps: { dep: a },
+    })
+    rerender({ dep: b })
+    rerender({ dep: b })
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith(b, a)
+  })
+
   it('applies the reset before anything is committed to the DOM', () => {
     const painted: string[] = []
 

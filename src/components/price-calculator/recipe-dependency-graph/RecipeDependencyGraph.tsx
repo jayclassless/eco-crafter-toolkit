@@ -13,6 +13,7 @@ import { DepShortcutEdge } from '@/components/price-calculator/recipe-dependency
 import { layoutTree } from '@/components/price-calculator/recipe-dependency-graph/recipe-dependency-layout'
 import { useLocalization } from '@/hooks/use-localization'
 import { useLocalizedName } from '@/hooks/use-localized-name'
+import { useResetOnChange } from '@/hooks/use-reset-on-change'
 import { useStoreRevision } from '@/hooks/use-store-revision'
 import { buildDependencyTree, type DependencyTreeStart } from '@/lib/recipe-dependency-tree'
 import { useStores } from '@/stores/providers'
@@ -44,9 +45,7 @@ export function RecipeDependencyGraph({ target, datasetId, onOpenRecipe, onOpenM
 
   // Reset selections (and any user-dragged positions) when the target changes —
   // selections from one recipe's tree don't apply to another's.
-  useEffect(() => {
-    setSelections(new Map())
-  }, [tKey])
+  useResetOnChange(tKey, () => setSelections(new Map()))
 
   const onSelectRecipe = useCallback((nodeId: string, recipeId: string) => {
     setSelections((prev) => {
@@ -83,9 +82,7 @@ export function RecipeDependencyGraph({ target, datasetId, onOpenRecipe, onOpenM
   // Local copy of nodes so users can drag — reset whenever the layout
   // changes (target / selections / dataset).
   const [nodes, setNodes] = useState(layout.nodes)
-  useEffect(() => {
-    setNodes(layout.nodes)
-  }, [layout])
+  useResetOnChange(layout, () => setNodes(layout.nodes))
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
     setNodes((current) => applyNodeChanges(changes, current) as typeof current)

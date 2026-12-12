@@ -89,6 +89,13 @@ export function CropTracker() {
   // identity. Its identity changes whenever `getName` reloads (the localized-
   // name index resolves async), and treating that as a re-sort trigger yanked
   // rows out from under the user mid-edit — the exact thing the memo prevents.
+  //
+  // oxlint-disable react/refs -- The ref is written and then read within the
+  // same render, so the memo always sees this render's map; a discarded render
+  // can't leave a stale value behind because every render rewrites it before
+  // reading. Writing it in an effect instead would hand the memo the PREVIOUS
+  // commit's map whenever crops and plantings change together (e.g. a dataset
+  // switch), producing a wrong sort.
   const cropsByIdRef = useRef(cropsById)
   cropsByIdRef.current = cropsById
 
@@ -141,6 +148,7 @@ export function CropTracker() {
     // sort/growth settings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildId, buildStore, growthRateModifier, sortField, sortDir, compare, rowIdsRev])
+  // oxlint-enable react/refs
 
   const sortFieldOptions = useMemo(
     () => [

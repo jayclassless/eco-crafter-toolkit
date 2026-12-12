@@ -3,7 +3,7 @@ import { Button } from 'primereact/button'
 import { Checkbox } from 'primereact/checkbox'
 import { Dialog } from 'primereact/dialog'
 import { InputText } from 'primereact/inputtext'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -14,6 +14,7 @@ import { NumericField } from '@/components/common/NumericField'
 import { TypeAheadPicker } from '@/components/common/TypeAheadPicker'
 import { useLocalization } from '@/hooks/use-localization'
 import { useLocalizedName } from '@/hooks/use-localized-name'
+import { useResetOnChange } from '@/hooks/use-reset-on-change'
 import { defaultLocale } from '@/i18n/config'
 import type { Compare } from '@/lib/collator'
 import {
@@ -232,94 +233,102 @@ export function CustomRecipeFormDialog({ visible, onHide, datasetId, recipeId }:
     [gameDataStore, datasetId, getName, visible]
   )
 
-  useEffect(() => {
-    if (!visible) return
-    setError('')
-    if (!isEdit || !recipeId) {
-      setName('')
-      setCraftingTableSel(null)
-      setSkillSel(null)
-      setRequiredSkillLevel(0)
-      setBaseLaborCost(0)
-      setBaseCraftTime(0)
-      setIngredients([emptyIngredient()])
-      setProducts([emptyProduct()])
-      return
-    }
-    const recipe = gameDataStore.getRow('recipes', recipeId)
-    if (!recipe) return
-    setName((recipe.name as string) ?? '')
-    setRequiredSkillLevel((recipe.requiredSkillLevel as number) ?? 0)
-    setBaseLaborCost((recipe.baseLaborCost as number) ?? 0)
-    setBaseCraftTime((recipe.baseCraftTime as number) ?? 0)
-
-    const ctId = (recipe.craftingTableId as string) ?? ''
-    const ctRow = ctId ? gameDataStore.getRow('craftingTables', ctId) : null
-    setCraftingTableSel(
-      ctRow
-        ? {
-            id: ctId,
-            name: getName('craftingTable', ctId) || (ctRow.name as string),
-            rawName: ctRow.name as string,
-          }
-        : null
-    )
-
-    const skillId = (recipe.skillId as string) ?? ''
-    const skillRow = skillId ? gameDataStore.getRow('skills', skillId) : null
-    setSkillSel(
-      skillRow
-        ? {
-            id: skillId,
-            name: getName('skill', skillId) || (skillRow.name as string),
-            rawName: skillRow.name as string,
-          }
-        : null
-    )
-
-    const elementReducedSet = new Set<string>()
-    for (const mId of gameDataStore.getRowIds('modifiers')) {
-      if (gameDataStore.getCell('modifiers', mId, 'targetType') !== 'elementQuantity') continue
-      elementReducedSet.add(gameDataStore.getCell('modifiers', mId, 'targetId') as string)
-    }
-    const ings: IngredientRow[] = []
-    const prods: ProductRow[] = []
-    const elementRows: { id: string; row: ReturnType<typeof gameDataStore.getRow> }[] = []
-    for (const reId of gameDataStore.getRowIds('recipeElements')) {
-      const re = gameDataStore.getRow('recipeElements', reId)
-      if (re.recipeId !== recipeId) continue
-      elementRows.push({ id: reId, row: re })
-    }
-    elementRows.sort((a, b) => ((a.row.index as number) ?? 0) - ((b.row.index as number) ?? 0))
-    for (const { id, row } of elementRows) {
-      const itemId = row.itemOrTagId as string
-      const itemRow = itemId ? gameDataStore.getRow('items', itemId) : null
-      const selection: PickerOption | null = itemRow
-        ? {
-            id: itemId,
-            name: getName('item', itemId) || (itemRow.name as string),
-            rawName: itemRow.name as string,
-            isCustom: !!itemRow.isCustom,
-          }
-        : null
-      if (row.isProduct) {
-        prods.push({
-          id: generateId(),
-          selection,
-          quantity: Math.abs((row.baseQuantity as number) ?? 0),
-        })
-      } else {
-        ings.push({
-          id: generateId(),
-          selection,
-          baseQuantity: Math.abs((row.baseQuantity as number) ?? 0),
-          isReducedByModule: elementReducedSet.has(id),
-        })
+  // Load the form on open, or when the open dialog is pointed at a different
+  // recipe. Keyed on open state + recipe id only, so a late `getName` identity
+  // change (localized names resolving) can't wipe the user's in-progress edits.
+  const openKey = visible ? (recipeId ?? '') : null
+  useResetOnChange(
+    openKey,
+    () => {
+      if (openKey === null) return
+      setError('')
+      if (!isEdit || !recipeId) {
+        setName('')
+        setCraftingTableSel(null)
+        setSkillSel(null)
+        setRequiredSkillLevel(0)
+        setBaseLaborCost(0)
+        setBaseCraftTime(0)
+        setIngredients([emptyIngredient()])
+        setProducts([emptyProduct()])
+        return
       }
-    }
-    setIngredients(ings.length > 0 ? ings : [emptyIngredient()])
-    setProducts(prods.length > 0 ? prods : [emptyProduct()])
-  }, [visible, isEdit, recipeId, gameDataStore, getName])
+      const recipe = gameDataStore.getRow('recipes', recipeId)
+      if (!recipe) return
+      setName((recipe.name as string) ?? '')
+      setRequiredSkillLevel((recipe.requiredSkillLevel as number) ?? 0)
+      setBaseLaborCost((recipe.baseLaborCost as number) ?? 0)
+      setBaseCraftTime((recipe.baseCraftTime as number) ?? 0)
+
+      const ctId = (recipe.craftingTableId as string) ?? ''
+      const ctRow = ctId ? gameDataStore.getRow('craftingTables', ctId) : null
+      setCraftingTableSel(
+        ctRow
+          ? {
+              id: ctId,
+              name: getName('craftingTable', ctId) || (ctRow.name as string),
+              rawName: ctRow.name as string,
+            }
+          : null
+      )
+
+      const skillId = (recipe.skillId as string) ?? ''
+      const skillRow = skillId ? gameDataStore.getRow('skills', skillId) : null
+      setSkillSel(
+        skillRow
+          ? {
+              id: skillId,
+              name: getName('skill', skillId) || (skillRow.name as string),
+              rawName: skillRow.name as string,
+            }
+          : null
+      )
+
+      const elementReducedSet = new Set<string>()
+      for (const mId of gameDataStore.getRowIds('modifiers')) {
+        if (gameDataStore.getCell('modifiers', mId, 'targetType') !== 'elementQuantity') continue
+        elementReducedSet.add(gameDataStore.getCell('modifiers', mId, 'targetId') as string)
+      }
+      const ings: IngredientRow[] = []
+      const prods: ProductRow[] = []
+      const elementRows: { id: string; row: ReturnType<typeof gameDataStore.getRow> }[] = []
+      for (const reId of gameDataStore.getRowIds('recipeElements')) {
+        const re = gameDataStore.getRow('recipeElements', reId)
+        if (re.recipeId !== recipeId) continue
+        elementRows.push({ id: reId, row: re })
+      }
+      elementRows.sort((a, b) => ((a.row.index as number) ?? 0) - ((b.row.index as number) ?? 0))
+      for (const { id, row } of elementRows) {
+        const itemId = row.itemOrTagId as string
+        const itemRow = itemId ? gameDataStore.getRow('items', itemId) : null
+        const selection: PickerOption | null = itemRow
+          ? {
+              id: itemId,
+              name: getName('item', itemId) || (itemRow.name as string),
+              rawName: itemRow.name as string,
+              isCustom: !!itemRow.isCustom,
+            }
+          : null
+        if (row.isProduct) {
+          prods.push({
+            id: generateId(),
+            selection,
+            quantity: Math.abs((row.baseQuantity as number) ?? 0),
+          })
+        } else {
+          ings.push({
+            id: generateId(),
+            selection,
+            baseQuantity: Math.abs((row.baseQuantity as number) ?? 0),
+            isReducedByModule: elementReducedSet.has(id),
+          })
+        }
+      }
+      setIngredients(ings.length > 0 ? ings : [emptyIngredient()])
+      setProducts(prods.length > 0 ? prods : [emptyProduct()])
+    },
+    { initial: null }
+  )
 
   const updateIngredient = (idx: number, patch: Partial<IngredientRow>) => {
     setIngredients((rows) => rows.map((row, i) => (i === idx ? { ...row, ...patch } : row)))

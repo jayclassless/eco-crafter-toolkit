@@ -5,6 +5,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -74,9 +75,15 @@ function NumericFieldImpl({
   const isFocused = useRef(false)
 
   // Stable handle to the latest onChange so the debounce effect doesn't
-  // restart every render when the parent passes a fresh callback.
+  // restart every render when the parent passes a fresh callback. Assigned at
+  // commit rather than during render, so a render React throws away can't
+  // leave a stale value behind. A layout effect (not a passive one) because
+  // `handleBlur` reads it from an event handler, which can fire before
+  // pending passive effects have flushed.
   const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange
+  }, [onChange])
 
   // Sync external value → local text, but only when the input is NOT
   // focused. While the user is typing, they own the text state; a
@@ -110,9 +117,11 @@ function NumericFieldImpl({
   // without this a price typed moments before scrolling would be dropped
   // (the debounce effect's cleanup cancels the pending commit). Refs carry
   // the latest state because an unmount cleanup runs with the closure of the
-  // final render.
+  // final render; it is refreshed on every commit (see `onChangeRef`).
   const commitStateRef = useRef({ text, value, min, max, maxFractionDigits, decimalSeparator })
-  commitStateRef.current = { text, value, min, max, maxFractionDigits, decimalSeparator }
+  useLayoutEffect(() => {
+    commitStateRef.current = { text, value, min, max, maxFractionDigits, decimalSeparator }
+  })
   useEffect(
     () => () => {
       if (!isFocused.current) return

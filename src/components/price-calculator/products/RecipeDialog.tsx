@@ -4,7 +4,7 @@ import { DataTable } from 'primereact/datatable'
 import { Dialog } from 'primereact/dialog'
 import { InputNumber } from 'primereact/inputnumber'
 import { TabPanel, TabView } from 'primereact/tabview'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CraftingTableIcon } from '@/components/common/CraftingTableIcon'
@@ -34,6 +34,7 @@ import {
   usePriceSignalRevision,
 } from '@/hooks/use-prices-signal'
 import { useRecipeManagement } from '@/hooks/use-recipe-management'
+import { useResetOnChange } from '@/hooks/use-reset-on-change'
 import { buildRecipeBuildState, buildRecipeIndexes } from '@/hooks/use-solver-snapshot'
 import {
   useCellInTableRevision,
@@ -402,11 +403,6 @@ export function RecipeDialog({
   const [editFormVisible, setEditFormVisible] = useState(false)
 
   const [activeTabIndex, setActiveTabIndex] = useState(0)
-  // Reset to the first tab (Cost Components) whenever the dialog switches to
-  // a new recipe — e.g. clicking a recipe in the Used-in-Recipes list.
-  useEffect(() => {
-    setActiveTabIndex(0)
-  }, [recipeId])
 
   // Keep the dialog from shrinking when the user switches to a tab with less
   // content (e.g. "Used in Recipes" is often much shorter than "Cost
@@ -415,9 +411,13 @@ export function RecipeDialog({
   // collapse below. Reset on recipe change so a new recipe starts fresh.
   const tabContentRef = useRef<HTMLDivElement | null>(null)
   const [tabMinHeight, setTabMinHeight] = useState<number | undefined>(undefined)
-  useEffect(() => {
+  // Reset to the first tab (Cost Components) and drop the min-height whenever
+  // the dialog switches to a new recipe — e.g. clicking a recipe in the
+  // Used-in-Recipes list.
+  useResetOnChange(recipeId, () => {
+    setActiveTabIndex(0)
     setTabMinHeight(undefined)
-  }, [recipeId])
+  })
   const handleTabChange = useCallback((e: { index: number }) => {
     const el = tabContentRef.current
     if (el) {

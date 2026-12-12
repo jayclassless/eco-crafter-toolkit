@@ -1,5 +1,15 @@
 import { useState } from 'react'
 
+interface Options<T> {
+  /**
+   * The value `dep` is treated as having changed FROM on the first render.
+   * Omit it and the first render never fires. Pass it to also fire on mount
+   * when `dep` already differs, e.g. `{ initial: false }` for an "on dialog
+   * open" reset that must also run when the dialog mounts already visible.
+   */
+  initial: T
+}
+
 /**
  * Runs `onChange` during render whenever `dep` changes identity.
  *
@@ -12,10 +22,16 @@ import { useState } from 'react'
  * `onChange` runs during render and must therefore only call state setters —
  * no store writes, no fetches, no DOM access.
  */
-export function useResetOnChange<T>(dep: T, onChange: (dep: T, prev: T) => void): void {
-  const [prev, setPrev] = useState(dep)
-  if (!Object.is(prev, dep)) {
-    setPrev(dep)
-    onChange(dep, prev)
+export function useResetOnChange<T>(
+  dep: T,
+  onChange: (dep: T, prev: T) => void,
+  options?: Options<T>
+): void {
+  const [prev, setPrev] = useState<{ value: T }>(() => ({
+    value: options ? options.initial : dep,
+  }))
+  if (!Object.is(prev.value, dep)) {
+    setPrev({ value: dep })
+    onChange(dep, prev.value)
   }
 }

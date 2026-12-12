@@ -1,11 +1,12 @@
 import { Dialog } from 'primereact/dialog'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { NumericField } from '@/components/common/NumericField'
 import { TypeAheadPicker } from '@/components/common/TypeAheadPicker'
 import { useLocalization } from '@/hooks/use-localization'
 import { useLocalizedName } from '@/hooks/use-localized-name'
+import { useResetOnChange } from '@/hooks/use-reset-on-change'
 import { useSolverSnapshot } from '@/hooks/use-solver-snapshot'
 import { planProduction } from '@/lib/production-planner'
 import { useStores } from '@/stores/providers'
@@ -43,13 +44,17 @@ export function ProductionPlannerDialog({
   const [resetSignal, setResetSignal] = useState(0)
 
   // Reset to a clean slate each time the dialog opens.
-  useEffect(() => {
-    if (!visible) return
-    setTargetOption(null)
-    setDesiredQty(null)
-    setInventory({})
-    setResetSignal((n) => n + 1)
-  }, [visible])
+  useResetOnChange(
+    visible,
+    () => {
+      if (!visible) return
+      setTargetOption(null)
+      setDesiredQty(null)
+      setInventory({})
+      setResetSignal((n) => n + 1)
+    },
+    { initial: false }
+  )
 
   // Snapshot the build + game data once per open. The planner reflects state at
   // open time (it's a what-if tool, not a live view).
