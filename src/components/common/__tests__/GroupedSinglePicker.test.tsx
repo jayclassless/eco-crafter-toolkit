@@ -58,6 +58,23 @@ describe('GroupedSinglePicker', () => {
     expect(screen.getByPlaceholderText('Pick something')).toBeInTheDocument()
   })
 
+  it('applies className and style to the outer wrapper', () => {
+    const { container } = render(
+      <GroupedSinglePicker<Opt>
+        placeholder="Pick something"
+        value={null}
+        suggestions={[]}
+        completeMethod={() => {}}
+        onChange={() => {}}
+        className="flex-1"
+        style={{ minWidth: '12rem' }}
+      />
+    )
+    const wrapper = container.firstElementChild as HTMLElement
+    expect(wrapper).toHaveClass('flex-1')
+    expect(wrapper.style.minWidth).toBe('12rem')
+  })
+
   it('shows the selected entity icon as a prefix', () => {
     const initial: Opt = { id: '1', name: 'Iron Ore', rawName: 'IronOre' }
     const { container } = render(<Wrapper initial={initial} groups={sampleGroups} />)

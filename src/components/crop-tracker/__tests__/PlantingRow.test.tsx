@@ -119,6 +119,20 @@ describe('PlantingRow', () => {
     expect(document.querySelector('.p-autocomplete-input')).not.toBeDisabled()
   })
 
+  it('names the plant button for the current state while reserving room for both labels', () => {
+    const buildStore = setup('corn')
+    // Only the active label is exposed; the other stays in the DOM, hidden, to
+    // hold the button at a constant width across rows.
+    expect(screen.getByRole('button', { name: 'Plant' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Replant' })).not.toBeInTheDocument()
+    expect(screen.getByText('Replant')).toHaveStyle({ visibility: 'hidden' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Plant' }))
+    expect(buildStore.getCell('userPlantings', 'p1', 'plantedAt')).not.toBe('')
+    expect(screen.getByRole('button', { name: 'Replant' })).toBeInTheDocument()
+    expect(screen.getByText('Plant')).toHaveStyle({ visibility: 'hidden' })
+  })
+
   it('plants the crop and shows both yield milestones with a growing status', () => {
     const buildStore = setup('corn')
     fireEvent.click(screen.getByText('Plant'))

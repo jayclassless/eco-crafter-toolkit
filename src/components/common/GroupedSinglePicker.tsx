@@ -3,7 +3,7 @@ import {
   type AutoCompleteChangeEvent,
   type AutoCompleteCompleteEvent,
 } from 'primereact/autocomplete'
-import { useState } from 'react'
+import { type CSSProperties, useState } from 'react'
 
 import { EcoIcon } from '@/components/common/EcoIcon'
 import { useResetOnChange } from '@/hooks/use-reset-on-change'
@@ -29,6 +29,7 @@ interface Props<T extends GroupedSinglePickerItem> {
   completeMethod: (event: AutoCompleteCompleteEvent) => void
   onChange: (value: T | null) => void
   className?: string
+  style?: CSSProperties
   disabled?: boolean
 }
 
@@ -46,6 +47,7 @@ export function GroupedSinglePicker<T extends GroupedSinglePickerItem>({
   completeMethod,
   onChange,
   className,
+  style,
   disabled,
 }: Props<T>) {
   // PrimeReact AutoComplete drives its visible input from the `value` prop. As
@@ -61,7 +63,7 @@ export function GroupedSinglePicker<T extends GroupedSinglePickerItem>({
   useResetOnChange(value, () => setInternal(value))
 
   return (
-    <div className={`flex align-items-center gap-2 ${className ?? ''}`}>
+    <div className={`flex align-items-center gap-2 ${className ?? ''}`} style={style}>
       {value?.rawName && <EcoIcon name={value.rawName} size={24} className="flex-shrink-0" />}
       <AutoComplete
         value={internal}

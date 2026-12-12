@@ -188,7 +188,9 @@ export function PlantingRow({
               ? t('cropTracker.fieldNameDefault', { crop: crop.name })
               : t('cropTracker.fieldNamePlaceholder')
           }
-          className="flex-grow-1"
+          // Zero basis: an `auto` basis sizes from the input's intrinsic width,
+          // which Chrome computes wider than Firefox, wrapping the remove button.
+          className="flex-1"
           style={{ minWidth: '12rem' }}
         />
         <GroupedSinglePicker<CropOption>
@@ -197,16 +199,32 @@ export function PlantingRow({
           suggestions={suggestions}
           completeMethod={completeCrops}
           onChange={handleSelectCrop}
-          className="flex-grow-1"
+          className="flex-1"
+          style={{ minWidth: '12rem' }}
           // Once planted, the field's crop is locked; harvest (or remove) to change it.
           disabled={isPlanted}
         />
-        <Button
-          label={isPlanted ? t('cropTracker.replant') : t('cropTracker.plant')}
-          icon="pi pi-arrow-down"
-          disabled={!crop}
-          onClick={handlePlant}
-        />
+        <Button disabled={!crop} onClick={handlePlant}>
+          {/* Both labels share one grid cell so the button is always as wide as
+              the longer one; otherwise planted and unplanted rows misalign. The
+              icon is rendered here because PrimeReact only spaces its `icon`
+              from a `label` prop, not from children. */}
+          <span className="p-button-icon p-c p-button-icon-left pi pi-arrow-down" />
+          <span className="p-button-label" style={{ display: 'inline-grid' }}>
+            <span
+              style={{ gridArea: '1 / 1', visibility: isPlanted ? 'hidden' : undefined }}
+              aria-hidden={isPlanted}
+            >
+              {t('cropTracker.plant')}
+            </span>
+            <span
+              style={{ gridArea: '1 / 1', visibility: isPlanted ? undefined : 'hidden' }}
+              aria-hidden={!isPlanted}
+            >
+              {t('cropTracker.replant')}
+            </span>
+          </span>
+        </Button>
         <Button
           label={t('cropTracker.harvest')}
           icon="pi pi-shopping-cart"
