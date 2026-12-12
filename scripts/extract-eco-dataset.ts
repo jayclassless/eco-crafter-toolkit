@@ -1477,6 +1477,13 @@ function parseItemAndRecipeFile(src: string) {
         collected.unshift(lines[i])
         continue
       }
+      // A line that declares a class is the end of a *different* item's
+      // declaration, even when it starts with `[` — handwritten files write
+      // whole items on one line (`[Serialized, LocDisplayName("Town Claim
+      // Stake")] public class TownClaimStakeItem : … { … }`). Walking past it
+      // would hand this item the neighbour's attributes, and the first
+      // LocDisplayName found would be the neighbour's name.
+      if (/\bpublic\s+(?:(?:partial|abstract|sealed|static)\s+)*class\s+\w+/.test(trimmed)) break
       // An attribute line either starts with `[` or is a continuation of one
       // (a previous line had unbalanced brackets).
       if (trimmed.startsWith('[') || /[\],]\s*(\/\/.*)?$/.test(trimmed)) {
@@ -1758,8 +1765,16 @@ function parseItemAndRecipeFile(src: string) {
     const cmM = /CreateCraftTimeValue\(([^;]*?)\)\s*;/.exec(body)
     if (cmM) {
       const args = cmM[1]
-      const startV = /start:\s*([0-9.\-+f]+)/.exec(args)?.[1]
-      if (startV) craftMinutes.BaseValue = parseFloatLit(startV)
+      // Two shapes: the skill form names its base (`beneficiary: …, start: 0.8f,
+      // skillType: …`); the skill-less form passes it bare (`CreateCraftTimeValue(0.2f)`)
+      // and builds a constant. Missing the bare form once read ~80 recipes per
+      // version as taking no time, dropping their per-minute table cost from prices.
+      const startV =
+        /start:\s*([0-9.\-+f]+)/.exec(args)?.[1] ?? /^\s*([0-9.\-+]+f?)\s*$/.exec(args)?.[1]
+      if (startV == null) {
+        throw new Error(`[extract] recipe ${className}: unparseable CreateCraftTimeValue(${args})`)
+      }
+      craftMinutes.BaseValue = parseFloatLit(startV)
       // Skill type then trailing typeof talents
       const sk = /skillType:\s*typeof\((\w+)\)/.exec(args)?.[1]
       if (sk) craftMinutes.Modifiers.push(classifyModifier(sk, 'craftMinutes'))

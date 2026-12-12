@@ -751,3 +751,92 @@ describe.each(BUNDLED)('bundled %s padded typeof references', (id) => {
     expect(recipe.Ingredients.map((i) => i.ItemOrTag)).toContain('SimmeredMeatItem')
   })
 })
+
+// Item display names come from the `LocDisplayName` in the attribute block above
+// each class. Handwritten files sometimes declare a whole item on one line
+// (`[Serialized, LocDisplayName("Town Claim Stake")] public class …`), and the
+// extractor once walked straight through such a line into the *next* item's
+// attributes — so Country and Federation Claim Stakes (and, from 14.3.1, the
+// Town Exclave Stake) all shipped as "Town Claim Stake". A collision like that
+// is invisible in a 5 MB diff, so pin uniqueness: the game itself only reuses a
+// name for the solid and liquid forms of Chemical Waste.
+const GENUINE_DUPLICATE_NAMES = new Set(['Chemical Waste'])
+
+describe.each(BUNDLED)('bundled %s item display names', (id) => {
+  const items = load(id).Items
+  const nameOf = (name: string) => items.find((i) => i.Name === name)?.LocalizedName['en-US']
+
+  it('gives each item its own en-US name', () => {
+    const byDisplay = new Map<string, string[]>()
+    for (const item of items) {
+      const display = item.LocalizedName['en-US']
+      byDisplay.set(display, [...(byDisplay.get(display) ?? []), item.Name])
+    }
+    const collisions = [...byDisplay].filter(
+      ([display, names]) => names.length > 1 && !GENUINE_DUPLICATE_NAMES.has(display)
+    )
+    expect(collisions).toEqual([])
+  })
+
+  it('names one-line settlement stake declarations after themselves', () => {
+    expect(nameOf('TownClaimStakeItem')).toBe('Town Claim Stake')
+    expect(nameOf('CountryClaimStakeItem')).toBe('Country Claim Stake')
+    expect(nameOf('FederationClaimStakeItem')).toBe('Federation Claim Stake')
+  })
+})
+
+describe('bundled eco-v14 exclave stake names', () => {
+  const items = load('eco-v14').Items
+  const nameOf = (name: string) => items.find((i) => i.Name === name)?.LocalizedName['en-US']
+
+  // Exclave stakes arrived in 14.3.1, declared directly under the one-line
+  // claim stakes — the exact layout that used to leak the neighbour's name.
+  it('names each exclave stake after itself', () => {
+    expect(nameOf('TownExclaveStakeItem')).toBe('Town Exclave Stake')
+    expect(nameOf('CountryExclaveStakeItem')).toBe('Country Exclave Stake')
+    expect(nameOf('FederationExclaveStakeItem')).toBe('Federation Exclave Stake')
+  })
+})
+
+// Craft time feeds price through the crafting table's per-minute cost. Skill-less
+// recipes pass their time bare (`CreateCraftTimeValue(0.2f)`) rather than as a
+// named `start:` argument, and the extractor once read that form as 0 — so ~80
+// recipes per version silently dropped their table cost. Every recipe in the
+// game sets a time, so a 0 here is always a parse failure.
+describe.each(BUNDLED)('bundled %s recipe craft times', (id) => {
+  const recipes = load(id).Recipes
+  const craftTime = (name: string) => recipes.find((r) => r.Name === name)?.CraftMinutes.BaseValue
+
+  it('gives every recipe a positive base craft time', () => {
+    const zero = recipes.filter((r) => !(r.CraftMinutes.BaseValue > 0)).map((r) => r.Name)
+    expect(zero).toEqual([])
+  })
+
+  it('reads the bare skill-less form', () => {
+    expect(craftTime('BoardsRecipe')).toBe(0.2)
+    expect(craftTime('WorkbenchRecipe')).toBeGreaterThan(0)
+  })
+
+  it('carries the family time onto its alternate recipes', () => {
+    // Hardwood/Softwood Boards join the Boards family via AddTagProduct and
+    // declare no time of their own.
+    expect(craftTime('HardwoodBoardsRecipe')).toBe(0.2)
+    expect(craftTime('SoftwoodBoardsRecipe')).toBe(0.2)
+  })
+
+  it('gives every recipe with craft-time modifiers a base for them to scale', () => {
+    const skilled = recipes.filter((r) => r.CraftMinutes.Modifiers.length > 0)
+    expect(skilled.length).toBeGreaterThan(900)
+    for (const r of skilled) expect(r.CraftMinutes.BaseValue, r.Name).toBeGreaterThan(0)
+  })
+})
+
+describe('bundled eco-v14 Oil Paint craft time', () => {
+  // 14.3.1 moved Oil Paint to the Workbench, switching it from the named to the
+  // bare form while keeping 0.8 minutes — the regression that exposed the bug.
+  it('keeps its 0.8 minutes after moving to the skill-less form', () => {
+    const recipe = load('eco-v14').Recipes.find((r) => r.Name === 'OilPaintRecipe')!
+    expect(recipe.CraftingTable).toBe('WorkbenchItem')
+    expect(recipe.CraftMinutes.BaseValue).toBe(0.8)
+  })
+})

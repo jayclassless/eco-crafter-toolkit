@@ -25,6 +25,11 @@ const BUILD = 'b1'
 //
 // If this fails, do NOT re-baseline the fixture without establishing that the
 // change is intended: the whole point is that v13 prices must not move.
+//
+// Re-baselined once for a DATA fix, not a code change: the extractor had read
+// skill-less recipes' bare `CreateCraftTimeValue(N)` as 0, so research papers
+// carried no table time cost. The old fixture still matched the old JSON exactly;
+// every moved price is the restored craft time × this build's 0.05/min cost.
 describe('v13 price baseline', () => {
   it('matches the pre-v14-rewrite prices exactly', { timeout: 60_000 }, async () => {
     const data = JSON.parse(
