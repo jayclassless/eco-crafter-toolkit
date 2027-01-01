@@ -1,10 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { NodeChangeset as NodeChangesetType } from '@xyflow/react'
 import type { IndexedDbPersister } from 'tinybase/persisters/persister-indexed-db'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createBuildStore } from '@/stores/build-store'
 import { createGameDataStore } from '@/stores/game-data-store'
-import { __resetLocalizedNameStore, saveLocalizedNames } from '@/stores/localized-name-store'
+import {
+  __resetLocalizedNameStore,
+  loadIndex,
+  saveLocalizedNames,
+} from '@/stores/localized-name-store'
 import { StoreContext } from '@/stores/providers'
 import { createUIStore } from '@/stores/ui-store'
 
@@ -14,7 +19,7 @@ import { createUIStore } from '@/stores/ui-store'
 // to verify the graph wires through tree → layout → custom node components.
 // Exposes the most recent ReactFlow `onNodesChange` callback so tests can
 // drive node-change application without simulating real drag events.
-const reactFlowState: { onNodesChange?: (changes: unknown) => void } = {}
+const reactFlowState: { onNodesChange?: (changes: NodeChangesetType) => void } = {}
 
 vi.mock('@xyflow/react', () => {
   const passThroughComponent = (name: string) =>
@@ -24,13 +29,14 @@ vi.mock('@xyflow/react', () => {
   interface MockNode {
     id: string
     type?: string
+    position: { x: number; y: number }
     data: Record<string, unknown>
   }
   interface MockReactFlowProps {
     nodes: MockNode[]
     nodeTypes?: Record<string, React.ComponentType<{ id: string; data: unknown }>>
     children?: React.ReactNode
-    onNodesChange?: (changes: unknown) => void
+    onNodesChange?: (changes: NodeChangesetType) => void
   }
   function MockReactFlow({ nodes, nodeTypes, children, onNodesChange }: MockReactFlowProps) {
     // Test double, not a real component: the assignment exposes the handler to
@@ -41,7 +47,16 @@ vi.mock('@xyflow/react', () => {
       <div data-testid="react-flow">
         {nodes.map((n) => {
           const Comp = nodeTypes?.[n.type ?? 'default']
-          return Comp ? <Comp key={n.id} id={n.id} data={n.data} /> : null
+          return Comp ? (
+            <div
+              key={n.id}
+              data-testid="flow-node"
+              data-node-id={n.id}
+              data-position={`${n.position.x},${n.position.y}`}
+            >
+              <Comp id={n.id} data={n.data} />
+            </div>
+          ) : null
         })}
         {children}
       </div>
@@ -59,7 +74,6 @@ vi.mock('@xyflow/react', () => {
     Controls: passThroughComponent('react-flow-controls'),
     Handle: () => null,
     Position,
-    applyNodeChanges: <T,>(_changes: unknown, nodes: T) => nodes,
   }
 })
 
@@ -198,7 +212,10 @@ describe('RecipeDependencyGraph', () => {
     expect(onOpenRecipe).toHaveBeenCalledWith('r-bar')
   })
 
-  it('applies node changes through onNodesChange without throwing', async () => {
+  it('moves only the dragged node when onNodesChange reports a position change', async () => {
+    // Warm the name index first: if it loads after the drag, the layout is
+    // rebuilt and the dragged position is reset.
+    await loadIndex(DS, 'en-US')
     render(
       <StoreContext.Provider
         value={{
@@ -217,13 +234,19 @@ describe('RecipeDependencyGraph', () => {
     )
     await waitFor(() => expect(screen.getByText('Smelt Bar')).toBeTruthy())
     expect(reactFlowState.onNodesChange).toBeDefined()
-    // Drive a synthetic change array through — the mock applyNodeChanges
-    // returns the same nodes unchanged, so the only thing that matters is
-    // that the setNodes callback runs without throwing. Wrap in act() since
-    // the callback triggers a setNodes state update.
+    // Use the real NodeChangeset so this covers the contract with xyflow.
+    const { NodeChangeset } = await vi.importActual<typeof import('@xyflow/react')>('@xyflow/react')
+    const positions = () =>
+      screen.getAllByTestId('flow-node').map((el) => [el.dataset.nodeId, el.dataset.position])
+    const before = positions()
+    expect(before.length).toBeGreaterThan(1)
+    const draggedId = before[0][0]!
     act(() => {
-      reactFlowState.onNodesChange!([])
+      reactFlowState.onNodesChange!(
+        new NodeChangeset([{ id: draggedId, type: 'position', position: { x: 1234, y: 567 } }])
+      )
     })
+    expect(positions()).toEqual([[draggedId, '1234,567'], ...before.slice(1)])
   })
 
   it('switches the rendered selection when a multi-recipe dropdown option is clicked', async () => {

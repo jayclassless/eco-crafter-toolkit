@@ -14,7 +14,7 @@ import { ValidationError } from '@/lib/custom-entities'
  */
 export function validationErrorMessage(error: unknown, t: TFunction): string {
   if (error instanceof ValidationError) {
-    return t(`settings.customEntities.errors.${error.code}`, error.params)
+    return t(`settings.customEntities.errors.${error.code}`, error.params ?? {})
   }
   console.error('[custom-entities] unexpected error', error)
   return t('settings.customEntities.errors.unexpected')

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -30,11 +31,7 @@ const COLUMN_GAP = 0.25
 // packing algorithm uses the same minimum (as blocks) when assigning columns.
 const MIN_BAND_HEIGHT_BLOCKS = 3.75
 
-function bandLabel(
-  band: PackedBand,
-  columnCount: number,
-  t: (key: string, options?: Record<string, unknown>) => string
-): string {
+function bandLabel(band: PackedBand, columnCount: number, t: TFunction): string {
   if (band.flecks) return t('biomeResources.chart.flecksLabel', { name: band.oreName })
   const depths = `${band.dmin}–${band.dmax}`
   return columnCount >= 3 ? depths : `${band.oreName} ${depths}`
@@ -42,7 +39,7 @@ function bandLabel(
 
 function bandTooltip(
   band: PackedBand,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
   formatList: (values: readonly string[]) => string
 ): string {
   if (band.flecks) return t('biomeResources.chart.tooltipFlecks', { name: band.oreName })

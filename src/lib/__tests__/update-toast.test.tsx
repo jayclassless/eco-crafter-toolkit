@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { TFunction } from 'i18next'
 import { Toast } from 'primereact/toast'
 import { createRef } from 'react'
 import type { Store } from 'tinybase'
@@ -28,6 +29,9 @@ const v2Entry: ManifestEntry = {
   revision: 2,
   updatedAt: '2026-04-01',
 }
+
+// Renders each key verbatim so assertions don't depend on catalog copy.
+const keyAsText = ((key: string) => key) as TFunction
 
 const minimalDataset = () =>
   ({
@@ -82,7 +86,7 @@ describe('showUpdateToast', () => {
     // PrimeReact Toast.show() triggers an internal setState; wrap to keep
     // React's act() warnings quiet.
     act(() => {
-      showUpdateToast(ref, makeUpdate(stores), stores, (key) => key)
+      showUpdateToast(ref, makeUpdate(stores), stores, keyAsText)
     })
     // The toast detail interpolates `{name}` which equals the locally-stored
     // dataset row's name ("Eco v13"), not the manifest name.
@@ -100,7 +104,7 @@ describe('showUpdateToast', () => {
     const ref = createRef<Toast>()
     render(<Toast ref={ref} />)
     act(() => {
-      showUpdateToast(ref, makeUpdate(stores), stores, (key) => key)
+      showUpdateToast(ref, makeUpdate(stores), stores, keyAsText)
     })
     const updateBtn = await screen.findByRole('button', { name: /Update Now/i })
     fireEvent.click(updateBtn)
@@ -118,7 +122,7 @@ describe('showUpdateToast', () => {
     const ref = createRef<Toast>()
     render(<Toast ref={ref} />)
     act(() => {
-      showUpdateToast(ref, makeUpdate(stores), stores, (key) => key)
+      showUpdateToast(ref, makeUpdate(stores), stores, keyAsText)
     })
     const updateBtn = await screen.findByRole('button', { name: /Update Now/i })
     fireEvent.click(updateBtn)

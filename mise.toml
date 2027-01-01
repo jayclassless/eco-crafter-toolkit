@@ -4,7 +4,7 @@ pnpm = "latest"
 hk = "latest"
 jd = "latest"
 jq = "latest"
-node = "24"
+node = "26"
 pkl = "latest"
 
 [env]

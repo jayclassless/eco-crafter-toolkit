@@ -1,6 +1,6 @@
 import '@xyflow/react/dist/style.css'
 import './RecipeDependencyGraph.css'
-import { applyNodeChanges, Background, Controls, type NodeChange, ReactFlow } from '@xyflow/react'
+import { Background, Controls, type NodeChangeset, ReactFlow } from '@xyflow/react'
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
@@ -84,8 +84,8 @@ export function RecipeDependencyGraph({ target, datasetId, onOpenRecipe, onOpenM
   const [nodes, setNodes] = useState(layout.nodes)
   useResetOnChange(layout, () => setNodes(layout.nodes))
 
-  const onNodesChange = useCallback((changes: NodeChange[]) => {
-    setNodes((current) => applyNodeChanges(changes, current) as typeof current)
+  const onNodesChange = useCallback((changes: NodeChangeset<(typeof nodes)[number]>) => {
+    setNodes((current) => changes.applyTo(current))
   }, [])
 
   const ctxValue = useMemo<DependencyGraphContextValue>(
@@ -149,6 +149,11 @@ export function RecipeDependencyGraph({ target, datasetId, onOpenRecipe, onOpenM
           nodeTypes={NODE_TYPES}
           edgeTypes={EDGE_TYPES}
           onNodesChange={onNodesChange}
+          // xyflow follows the OS color scheme by default, which can differ from
+          // the app's theme. Light mode keeps the canvas transparent so the
+          // dialog shows through, and RecipeDependencyGraph.css supplies the
+          // theme-dependent colors.
+          forceColorMode="light"
           fitView
           minZoom={0.2}
           maxZoom={1.5}

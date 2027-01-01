@@ -102,8 +102,27 @@ function renderApp(
   )
 }
 
+// jsdom's viewport is fixed at 1024px wide, which is below the tablet
+// breakpoint, so tests must choose the layout they want explicitly.
+function stubViewport(viewport: 'desktop' | 'tablet') {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: viewport === 'tablet' && /max-width/.test(query),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }))
+  )
+}
+
 beforeEach(() => {
   vi.stubGlobal('Worker', FakeWorker)
+  stubViewport('desktop')
 })
 
 afterEach(() => {
@@ -371,19 +390,8 @@ describe('PriceCalculator (smoke)', () => {
   })
 
   it('opens the config drawer button on tablet viewport (matchMedia mock)', async () => {
-    // Force the tablet breakpoint. The hook listens to matchMedia; provide a
-    // matching matchMedia stub before mounting.
-    const mm = vi.fn().mockImplementation((query: string) => ({
-      matches: /max-width/.test(query),
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    }))
-    vi.stubGlobal('matchMedia', mm)
+    // Override the desktop default before mounting.
+    stubViewport('tablet')
     const stores = makeStores()
     stores.uiStore.setCell('uiState', 'main', 'hasSeenAboutDialog', true)
     renderApp(stores, `/${DS}/calculator/${BUILD}`)

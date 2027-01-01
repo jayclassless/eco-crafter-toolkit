@@ -80,13 +80,6 @@ export default defineConfig({
       org: 'ect-xe',
       project: 'eco-crafter-toolkit',
       authToken: process.env.SENTRY_AUTH_TOKEN,
-      sourcemaps: {
-        filesToDeleteAfterUpload: [
-          './**/*.map',
-          '.*/**/public/**/*.map',
-          './dist/**/client/**/*.map',
-        ],
-      },
       telemetry: false,
     }),
   ],

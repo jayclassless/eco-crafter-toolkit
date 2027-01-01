@@ -26,6 +26,8 @@ jobs:
       - run: aube install --frozen-lockfile
 
       - run: aube run build
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
       - uses: aws-actions/configure-aws-credentials@v6
         with:

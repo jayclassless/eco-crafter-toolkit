@@ -52,7 +52,7 @@ beforeEach(() => {
   document.head.innerHTML = ''
   document.documentElement.style.fontSize = ''
   mqlEmitter = null
-  // jsdom lacks matchMedia by default — provide a mock with addEventListener.
+  // Mock matchMedia to force dark mode and let tests emit change events.
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({

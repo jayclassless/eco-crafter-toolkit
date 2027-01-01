@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react'
+import type { TFunction } from 'i18next'
 import { Button } from 'primereact/button'
 import { Toast, type ToastMessage } from 'primereact/toast'
 import { type RefObject, useState } from 'react'
@@ -69,7 +70,7 @@ export function showUpdateToast(
   toastRef: RefObject<Toast | null>,
   update: AvailableUpdate,
   stores: Stores,
-  t: (key: string, values?: Record<string, unknown>) => string
+  t: TFunction
 ): void {
   // Use the locally-installed dataset's name in the prompt — that's what the
   // user recognizes. The manifest entry's name reflects the *new* revision and
