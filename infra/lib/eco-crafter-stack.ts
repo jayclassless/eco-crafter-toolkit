@@ -64,11 +64,11 @@ export class EcoCrafterStack extends Stack {
     const steamNewsFn = new lambda_nodejs.NodejsFunction(this, 'SteamNewsFn', {
       entry: path.join(import.meta.dirname, '../lambda/steam-news/lambda.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       memorySize: 256,
       timeout: Duration.seconds(10),
       bundling: {
-        target: 'node22',
+        target: 'node26',
         minify: true,
       },
     })

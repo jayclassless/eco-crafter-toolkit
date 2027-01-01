@@ -11,20 +11,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "aws-cdk-lib": "^2.180.0",
-    "constructs": "^10.4.0"
+    "aws-cdk-lib": "^2.280.1",
+    "constructs": "^10.8.1"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.145",
-    "@types/node": "^22.10.0",
-    "aws-cdk": "^2.180.0",
-    "esbuild": "^0.24.0",
-    "tsx": "^4.21.0",
-    "typescript": "^5.7.0"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
+    "@types/aws-lambda": "^8.10.166",
+    "@types/node": "^26.6.12",
+    "aws-cdk": "^2.1153.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2"
   }
 }
